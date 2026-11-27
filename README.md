@@ -1,107 +1,136 @@
-# NC Game Land MGRS Tactical Mapbook Kit
+# MGRS Topographic Atlas Builder (NC & Maine Game Lands)
 
-This repository provides a standardized QGIS project template and print layout framework for producing 1:24,000 scale, 1,000-meter MGRS (Military Grid Reference System) multi-page atlas map books for North Carolina Game Lands.
+A standardized, modular workflow for generating **Military Grid Reference System (MGRS)** tactical topographic map books and hunting atlas series in QGIS for **North Carolina Game Lands**, **Maine Wildlife Management Districts (WMDs)**, and custom public land boundaries.
 
-The workflow integrates official NC Wildlife Resources Commission (NCWRC) boundary data with USGS Topographic basemaps, formatted specifically for field navigation using a lensatic/baseplate compass and standard GTA 5-2-12 coordinate scales.
-
----
-
-## Repository Files & Assets
-
-| File / Folder | Type | Description |
-| :--- | :--- | :--- |
-| `NC_GameLand_Master_Project.qgz` | QGIS Project File | Master QGIS project file pre-configured with coordinate reference systems (UTM Zone 18N / EPSG:32618), default layer groupings, and USGS Topo XYZ/WMTS basemap connections. |
-| `NC_GameLand_Master_Project.qpt` | QGIS Print Layout Template | 8.5" × 11" landscape layout template containing the 1:24,000 map frame, 1,000m MGRS coordinate grid styling, scale bars, margin annotations, and sidebar panel bindings. |
-| `assets/` | Asset Directory | Folder holding graphic vector/raster assets used in the layout sidebar (e.g., SVG borders, declination graphics, logo panels). |
-| `assets/usgs_sidebar_panel_v3.png` | Sidebar Asset | High-visibility vertical sidebar panel containing the 3-arm declination diagram (8.5° W G-M Angle), field conversion rules, dual scale bars, and MGRS scope box. |
-| `assets/usgs_declination_diagram_v2.png` | Declination Graphic | Standalone high-contrast G-M Angle diagram displaying True North (TN), Grid North (GN), and Magnetic North (MN). |
-| `assets/usgs_layout_backdrop_frame.svg` | Layout Vector Frame | Clean vector outline frame for map sheet borders and sidebar panels. |
+This repository provides reusable assets—including modular HTML collar widgets, scale converters, declination cards, and layout templates—to quickly spin up a self-contained QGIS Atlas for any new location.
 
 ---
 
-## Prerequisites & Data Sources
+## 📁 Repository Structure
 
-1. **Software:** QGIS 3.x (Open Source Geographic Information System).
-2. **Game Land Boundaries:** Download `GameLands.kmz` from the official North Carolina Wildlife Resources Commission (NCWRC) portal or state GIS open data hubs.
-3. **Basemap Data:** Streaming USGS Topographic Map Service (`USGSTopo` XYZ Tile URL or WMS/WMTS service) or OpenStreetMap.
-4. **Field Tools:** Physical GTA 5-2-12 Coordinate Scale and Protractor (1:24,000 scale) and magnetic compass.
+```text
+qgis-gamelands/
+├── atlas/
+│   └── <location_slug>/         # QGIS project files per area (e.g., shocco_creek/, maine_wmd_1/)
+│       └── <location_name>.qgz
+├── data/                        # Raw & processed vector layers (.kmz, .gpkg, .geojson)
+│   ├── GameLands.kmz
+│   ├── GameLands_AccessPoints.kmz
+│   ├── GameLands_Roads_Trails.kmz
+│   └── BearManagementAreas.kmz
+├── projects/                    # Exported project snapshots
+├── templates/                   # Exported QGIS Print Layout templates (.qpt)
+│   └── tactical_mgrs_atlas.qpt
+└── widgets/                     # Dynamic HTML collar and sidebar cards
+    ├── bottom_bar.html
+    ├── conversions.html
+    ├── declination.html
+    ├── mgrs.html
+    └── terrain.html
+```
 
----
-
-## Walkthrough: Mapping a New NC Game Land
-
-Follow this 5-minute step-by-step workflow to generate a complete multi-page tactical map book for any game land in North Carolina.
-
-### Step 1: Launch Master Project & Load Game Land Data
-1. Open `NC_GameLand_Master_Project.qgz` in QGIS.
-2. Drag and drop your downloaded `GameLands.kmz` (or specific game land vector file) into the **Layers Panel**.
-3. In the Layers Panel, ensure your layer hierarchy is ordered as follows:
-   - **Top Layer:** Game Land Boundary / Points of Interest
-   - **Middle Layer:** Atlas Coverage Sector Grid (created in Step 3)
-   - **Bottom Layer:** `USGS Topo` Basemap Tile Stream
-
-### Step 2: Configure Layer Symbology
-1. Right-click the newly loaded Game Land layer → **Properties → Symbology**.
-2. Set the **Fill Style** to **No Brush / Transparent Fill** (allowing underlying elevation contours, roads, and hydrography to remain visible).
-3. Set the **Stroke / Outline** to a high-visibility color (e.g., Bright Red `#FF0000` or Orange) with a line weight of **`0.6 mm`**.
-
-### Step 3: Generate the Atlas Sector Grid
-Because each game land covers a different geographic location, you generate a 4,800m × 4,800m sector grid to drive page generation:
-1. In the main menu, navigate to **Vector → Research Tools → Create Grid...**
-2. Set the parameters:
-   - **Grid Type:** `Rectangle (Polygon)`
-   - **Grid Extent:** Click `...` → **Calculate from Layer** → Select your Game Land boundary layer.
-   - **Horizontal Spacing:** `4800` (meters)
-   - **Vertical Spacing:** `4800` (meters)
-   - **Grid CRS:** `EPSG:32618 - WGS 84 / UTM Zone 18N` (or Zone 17N for Western NC)
-3. Click **Run**. A new layer named `Grid` will appear in your Layers Panel.
-4. Set the `Grid` layer symbology fill and outline to **No Pen / Transparent** so grid boundaries do not obstruct map reading.
-
-### Step 4: Open Print Layout & Bind Atlas
-1. Navigate to **Project → Layout Manager** (or **Layouts → NC_GameLand_Master_Project**).
-2. If opening in a fresh project, go to **Layout → Add Items / Load Template** and choose `NC_GameLand_Master_Project.qpt`.
-3. In the right-hand panel, select the **Atlas** tab:
-   - Check **Generate an atlas**.
-   - Set **Coverage layer** to your newly generated `Grid` polygon layer.
-   - Set **Page name** to `id` or grid feature attribute.
-4. Click on the main map canvas (**Map 1**):
-   - In **Item Properties**, verify **Controlled by atlas** is checked.
-   - Set scale mode to **Fixed scale** at `24000` (1:24,000 scale).
-
-### Step 5: Verify MGRS Grid Lines & Sidebar Assets
-1. Select **Map 1 → Item Properties → Grids → Modify Grid...**:
-   - Verify Grid Spacing is set to `1000m` (Horizontal and Vertical).
-   - Ensure Grid Type is set to **Solid** with a fine line weight (`0.2 mm`, 50% opacity gray).
-   - Confirm Coordinate Annotations are displayed along grid margins.
-2. Verify that the right sidebar image element points to `assets/usgs_sidebar_panel_v3.png`.
-
-### Step 6: Export the Final Map Book PDF
-1. Click the **Preview Atlas** toolbar button to cycle through individual sector sheets and confirm coverage.
-2. Go to the top layout menu: **Atlas → Export Atlas as PDF...**
-3. Choose a destination folder (e.g., `Shocco_Creek_MGRS_MapBook.pdf`).
+> **Important**: Always verify that **Project Properties ➔ General ➔ Save paths** is set to **`Relative`**. This ensures project files (`.qgz`), vector data (`data/`), and HTML widgets (`widgets/`) resolve automatically across any operating system.
 
 ---
 
-## Field Use & Protractor Calibration (GTA 5-2-12)
+## 🧭 Walkthrough: Setting Up a New Location (NC or Maine)
 
-### Printing Guidelines
-- Always print generated PDF files at **Actual Size** or **100% Scale**.
-- **DO NOT** select "Fit to Printable Area", "Shrink to Fit", or "Scale to Page", as paper scaling invalidates distance measurements and protractor coordinate reading.
-
-### Physical Calibration Test
-Before taking maps into the field, place the **1:24,000 scale** corner of your plastic **GTA 5-2-12 coordinate scale** directly over any 1,000m grid square on the printed sheet. The 0-to-1,000m ruler ticks on the protractor must align exactly with the printed grid lines.
-
-### Declination & Bearing Conversions (8.5° W G-M Angle)
-Refer to the sidebar panel (`usgs_sidebar_panel_v3.png`) on your printed map sheet when converting bearings:
-- **Plotting Map Azimuth to Compass Bearing (Map ➔ Compass):** **ADD 8.5°** to your measured Grid Azimuth.
-- **Plotting Compass Bearing to Map Grid (Compass ➔ Map):** **SUBTRACT 8.5°** from your field magnetic reading.
+Follow these steps to build a 1,000 m × 1,000 m MGRS tactical sector atlas from scratch for any new game land or wildlife management area.
 
 ---
 
-## UTM Zone Reference for North Carolina
+### Step 1: Load & Extract Target Property Boundary
 
-North Carolina spans across two UTM Projection Zones:
-- **UTM Zone 18N (EPSG:32618):** Covers Central and Eastern North Carolina (e.g., Shocco Creek, Uwharrie, Holly Shelter, Croatan). *Default in master template.*
-- **UTM Zone 17N (EPSG:32617):** Covers Western North Carolina mountains (e.g., Pisgah, Nantahala, South Mountains).
+1. Open QGIS and drag the state vector dataset from `./data/` into your canvas (e.g., `GameLands.kmz` for NC or your Maine WMD boundary dataset).
+2. Open the attribute table or use **Select Features by Expression** (`Ctrl+F` / `Cmd+F`):
+   * **For NC Game Lands**: `"G_NAME" LIKE '%Target_Name%'` (e.g. `Shocco Creek`, `Uwharrie`, `Green River`).
+   * **For Maine WMDs**: `"WMD" = 'District_Number'` or `"NAME" LIKE '%Target_WMD%'`.
+3. Right-click the layer ➔ **Export ➔ Save Selected Features As...**
+   * **Format**: GeoPackage or Shapefile / GeoJSON.
+   * **Filename**: `./data/<location_name>_boundary.gpkg`.
+   * **CRS**: Use your local UTM Zone (e.g., `EPSG:32617` / UTM 17N for western NC, `EPSG:32618` / UTM 18N for eastern NC/Maine).
 
-When mapping game lands in Western NC, update the project CRS to `EPSG:32617` and set the Grid CRS in Step 3 to Zone 17N.
+---
+
+### Step 2: Create the 1,000 m × 1,000 m Fishnet Grid
+
+1. Open **Vector ➔ Research Tools ➔ Create Grid**.
+2. Configure parameters:
+   * **Grid type**: `Rectangle (Polygon)`
+   * **Grid extent**: Click `...` ➔ **Calculate from Layer** ➔ Select `<location_name>_boundary`.
+   * **Horizontal spacing**: `1000 meters` (`1000.0`)
+   * **Vertical spacing**: `1000 meters` (`1000.0`)
+   * **Grid CRS**: Select the active projected UTM CRS (`EPSG:32617` or `EPSG:32618`).
+3. Click **Run**. QGIS generates a full 1 km × 1 km fishnet grid over the bounding extent.
+
+---
+
+### Step 3: Extract Active Sector Sheets (`Extract by Location`)
+
+1. Open **Vector ➔ Geoprocessing Tools ➔ Extract by Location**.
+2. Set parameters:
+   * **Extract features from**: `Grid` (the 1,000 m × 1,000 m layer created in Step 2).
+   * **Where the features (spatial predicate)**: Check **`intersects`**.
+   * **By comparing to the features from**: `<location_name>_boundary`.
+3. Click **Run**.
+4. Save the resulting layer as **`<location_name>_sectors`** inside `./data/`.
+
+---
+
+### Step 4: Populate Sector Attributes for HTML Cards
+
+Open the attribute table of **`<location_name>_sectors`**, enable editing (`Ctrl+E` / `Cmd+E`), and add these fields via **Field Calculator** (`Ctrl+I` / `Cmd+I`):
+
+| Field Name | Type | Value / Expression Example | Used By Widget |
+| :--- | :--- | :--- | :--- |
+| `GAMELAND_NAME` | Text (String) | `'Shocco Creek Game Land'` or `'Maine WMD 15'` | `bottom_bar.html` |
+| `GRID_ZONE` | Text (String) | `'18S'` (or your local MGRS Grid Zone Designator) | `mgrs.html` |
+| `DECLINATION` | Real / Text | `-8.5` (or local magnetic declination) | `declination.html` |
+
+Save layer edits and turn off editing.
+
+---
+
+### Step 5: Configure QGIS Atlas
+
+1. Open **Project ➔ New Print Layout** (or load `./templates/tactical_mgrs_atlas.qpt`).
+2. Open the **Atlas** panel on the right:
+   * Check **Generate an atlas**.
+   * **Coverage layer**: Select `<location_name>_sectors`.
+   * **Page name**: Set to `[% @atlas_featurenumber %]`.
+   * **Filter by**: Optional (e.g. `"GAMELAND_NAME" IS NOT NULL`).
+3. Select the Map Item on the canvas:
+   * Under **Item Properties**, check **Controlled by Atlas**.
+   * Set **Margin around feature**: `10%` (or fixed scale such as `1:24,000`).
+   * Under **Grids**, add an MGRS Grid set to **`1000.0 meters`** interval with **Solid** lines and **Zebra** border frame.
+
+---
+
+### Step 6: Embed Bottom & Sidebar HTML Collar Widgets
+
+To attach dynamic metadata cards to your layout:
+
+1. Click **Layout ➔ Add HTML** and draw a frame across the bottom margin (height ~35 mm to 50 mm).
+2. Under **Item Properties ➔ HTML Frame**:
+   * **URL**: Set relative path to the desired widget, e.g., `../../widgets/bottom_bar.html`.
+   * Check **Evaluate QGIS expressions inside HTML code (`[% ... %]`)**.
+3. Repeat for modular sidebar/bottom cards:
+   * `./widgets/declination.html` (Magnetic vs Grid Declination diagram)
+   * `./widgets/mgrs.html` (MGRS 1,000 m coordinate reading specs)
+   * `./widgets/conversions.html` (Land-nav distance unit conversions)
+   * `./widgets/terrain.html` (Elevation & terrain profile summary)
+4. Set frame properties: **Background = Unchecked (Transparent)**, **Scrollbars = Disabled**.
+
+---
+
+## 💾 Saving & Exporting
+
+1. Save project as `./atlas/<location_name>/<location_name>.qgz` (or `.qgs`).
+2. Export your layout template to `./templates/<location_name>.qpt` for instant reuse on future game lands.
+3. Commit your workspace to Git:
+   ```bash
+   git add .
+   git commit -m "Add new atlas project for <Location Name>"
+   git push origin main
+   ```
+

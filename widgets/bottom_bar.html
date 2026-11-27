@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: transparent;
+    color: #111111;
+    font-size: 7.5pt;
+    padding: 2px;
+  }
+  .collar-container {
+    width: 100%;
+    border: 1.5px solid #26382b;
+    border-radius: 4px;
+    padding: 6px 12px;
+    background: rgba(255, 255, 255, 0.45);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+  }
+  .col-left { flex: 1; font-size: 7pt; line-height: 1.35; }
+  .col-left .quad-line { font-size: 7.8pt; color: #1b4332; font-weight: bold; }
+  .col-center {
+    flex: 1.6;
+    text-align: center;
+    border-left: 1px dashed #8b9b8e;
+    border-right: 1px dashed #8b9b8e;
+    padding: 0 10px;
+  }
+  .layout-banner {
+    font-size: 11pt;
+    font-weight: 900;
+    color: #1b4332;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    line-height: 1.1;
+    margin-bottom: 2px;
+  }
+  .main-title {
+    font-size: 8.5pt;
+    font-weight: bold;
+    color: #26382b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .sheet-id { font-size: 7.5pt; font-weight: bold; color: #991b1b; margin-top: 1px; }
+  .col-right { flex: 1.3; font-size: 6.8pt; line-height: 1.35; text-align: right; }
+  .badge {
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    color: #000000;
+    background: rgba(27, 67, 50, 0.1);
+    padding: 1px 3px;
+    border-radius: 2px;
+  }
+  .sub-note { font-size: 6.2pt; color: #2d3a2e; }
+</style>
+</head>
+<body>
+
+<div class="collar-container">
+  <!-- Left Column: Location & Datum -->
+  <div class="col-left">
+    <div class="quad-line">
+      USGS QUAD: [% coalesce(upper(attribute(@atlas_feature, 'QUAD_NAME')), 'SHOCCO SPRINGS 7.5') %]
+    </div>
+    <div><b>DATUM:</b> WGS 84 / UTM Zone [% to_string(floor((coalesce(x(centroid(transform(@atlas_geometry, @atlas_crs, 'EPSG:4326'))), -78) + 180) / 6) + 1) %]N</div>
+    <div class="sub-note">SCALE 1:[% format_number(coalesce(@map_scale, 24000), 0) %] &bull; 20 FT CONTOUR INTERVAL</div>
+  </div>
+
+  <!-- Center Column: Layout Name (BIG), Property Title & Sector Sheet Number -->
+  <div class="col-center">
+    <div class="layout-banner">[% upper(@layout_name) %]</div>
+    <div class="main-title">
+      [% coalesce(
+        upper(attribute(@atlas_feature, 'GAMELAND_NAME')),
+        upper(attribute(@atlas_feature, 'NAME')),
+        upper(attribute(@atlas_feature, 'WMD_NAME')),
+        upper(@project_title),
+        'GAME LAND MAP SERIES'
+      ) %]
+    </div>
+    <div class="sheet-id">
+      SECTOR SHEET [% coalesce(@atlas_featurenumber, 1) %] OF [% coalesce(@atlas_totalfeatures, 18) %]
+    </div>
+    <div class="sub-note">
+      [% if(coalesce(x(centroid(transform(@atlas_geometry, @atlas_crs, 'EPSG:4326'))), -78) < -75, 'NC WILDLIFE RESOURCES COMMISSION', 'MAINE DEPT. OF INLAND FISHERIES & WILDLIFE') %]
+    </div>
+  </div>
+
+  <!-- Right Column: USNG / MGRS Grid Reference -->
+  <div class="col-right">
+    <div>
+      <b>GZD:</b> <span class="badge">[% coalesce(attribute(@atlas_feature, 'GRID_ZONE'), '17S') %]</span> &nbsp;|&nbsp; 
+      <b>100k:</b> <span class="badge">[% coalesce(attribute(@atlas_feature, 'MGRS_100K'), attribute(@atlas_feature, 'SQUARE_ID'), 'NE') %]</span> &nbsp;|&nbsp; 
+      <b>GRID:</b> 1,000m
+    </div>
+    <div><b>READ RIGHT, THEN UP:</b> SW Corner = Ref Point</div>
+    <div style="margin-top: 1px;">
+      <b>SAMPLE 100m POINT:</b> 
+      <span class="badge" style="color: #7f1d1d; background: rgba(153, 27, 27, 0.1);">
+        [% coalesce(attribute(@atlas_feature, 'GRID_ZONE'), '17S') %] [% coalesce(attribute(@atlas_feature, 'MGRS_100K'), 'NE') %] 224 048
+      </span>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

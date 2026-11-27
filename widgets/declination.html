@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: transparent;
+    color: #111111;
+    font-size: 8pt;
+    padding: 2px;
+  }
+  .card {
+    width: 100%;
+    border: 1.5px solid #26382b;
+    border-radius: 4px;
+    padding: 6px;
+    text-align: center;
+    background: rgba(255, 255, 255, 0.45);
+  }
+  .title {
+    font-weight: bold;
+    font-size: 8.5pt;
+    color: #1b4332;
+    border-bottom: 1px solid #26382b;
+    padding-bottom: 3px;
+    margin-bottom: 4px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .svg-container {
+    width: 100%;
+    margin: 2px 0;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .rule-text {
+    font-size: 7.5pt;
+    text-align: left;
+    margin-top: 4px;
+    padding-left: 2px;
+    line-height: 1.35;
+    font-weight: bold;
+    color: #111111;
+  }
+  .rule-add { color: #166534; }
+  .rule-sub { color: #991b1b; }
+  .footer-text {
+    font-size: 6.8pt;
+    color: #2d3a2e;
+    margin-top: 4px;
+    border-top: 0.5px solid #26382b;
+    padding-top: 3px;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="title">DECLINATION DIAGRAM</div>
+
+  <!-- 3-Arm Vector Declination SVG -->
+  <div class="svg-container">
+    <svg viewBox="0 0 190 105">
+      <!-- Base Pivot Line -->
+      <line x1="20" y1="95" x2="170" y2="95" stroke="#26382b" stroke-width="1.2"/>
+      <circle cx="95" cy="95" r="2.5" fill="#1b4332"/>
+      
+      <!-- True North Line & Star -->
+      <text x="95" y="11" font-family="Arial, sans-serif" font-weight="bold" font-size="10" fill="#111111" text-anchor="middle">TN</text>
+      <path d="M 95 14 L 97 19 L 101 19 L 98 22 L 99 26 L 95 24 L 91 26 L 92 22 L 89 19 L 93 19 Z" fill="#111111"/>
+      <line x1="95" y1="26" x2="95" y2="95" stroke="#111111" stroke-width="1.8"/>
+
+      <!-- Grid North Line -->
+      <text x="145" y="20" font-family="Arial, sans-serif" font-weight="bold" font-size="10" fill="#1b4332" text-anchor="middle">GN</text>
+      <line x1="145" y1="26" x2="145" y2="95" stroke="#1b4332" stroke-width="1.8"/>
+
+      <!-- Magnetic North Line & Arrowhead (Tilted 8.5° West) -->
+      <text x="45" y="20" font-family="Arial, sans-serif" font-weight="bold" font-size="10" fill="#991b1b" text-anchor="middle">MN</text>
+      <line x1="95" y1="95" x2="52" y2="26" stroke="#991b1b" stroke-width="2"/>
+      <polygon points="52,26 44,38 56,34" fill="#991b1b"/>
+
+      <!-- Angle Arc -->
+      <path d="M 70 60 A 42 42 0 0 1 95 58" fill="none" stroke="#991b1b" stroke-width="1.5" stroke-dasharray="2,1"/>
+
+      <!-- Declination Angle & Mil Labels (Placed Left Clear of Arrow) -->
+      <text x="36" y="52" font-family="Arial, sans-serif" font-weight="bold" font-size="8.5" fill="#991b1b" text-anchor="end">8.5° WEST</text>
+      <text x="36" y="62" font-family="Arial, sans-serif" font-weight="bold" font-size="7" fill="#7f1d1d" text-anchor="end">(151 MILS)</text>
+    </svg>
+  </div>
+
+  <!-- Field Bearing Rules -->
+  <div class="rule-text">
+    &bull; Map &rarr; Compass: <span class="rule-add">ADD 8.5° (151 MILS)</span><br>
+    &bull; Compass &rarr; Map: <span class="rule-sub">SUBTRACT 8.5° (151 MILS)</span>
+  </div>
+
+  <div class="footer-text">
+    <b>Datum:</b> WGS 84 / UTM 17N &nbsp;|&nbsp; <b>Grid:</b> 1,000m MGRS
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: transparent;
+    color: #111111;
+    font-size: 8pt;
+    padding: 2px;
+  }
+  .card {
+    width: 100%;
+    border: 1.5px solid #26382b;
+    border-radius: 4px;
+    padding: 6px 8px;
+    background: rgba(255, 255, 255, 0.45);
+  }
+  .title {
+    font-weight: bold;
+    font-size: 8.5pt;
+    color: #1b4332;
+    border-bottom: 1px solid #26382b;
+    padding-bottom: 3px;
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    text-align: center;
+  }
+  .rule-add {
+    background-color: rgba(22, 101, 52, 0.15);
+    color: #14532d;
+    border: 1px solid #166534;
+    font-weight: bold;
+    font-size: 7.2pt;
+    padding: 4px 6px;
+    border-radius: 3px;
+    margin-bottom: 4px;
+    text-align: center;
+  }
+  .rule-sub {
+    background-color: rgba(153, 27, 27, 0.15);
+    color: #7f1d1d;
+    border: 1px solid #991b1b;
+    font-weight: bold;
+    font-size: 7.2pt;
+    padding: 4px 6px;
+    border-radius: 3px;
+    margin-bottom: 5px;
+    text-align: center;
+  }
+  .mnemonic-box {
+    font-size: 6.8pt;
+    color: #1b4332;
+    background: rgba(27, 67, 50, 0.08);
+    border-left: 2.5px solid #1b4332;
+    padding: 3px 5px;
+    margin-bottom: 5px;
+    line-height: 1.3;
+  }
+  .tip-text {
+    font-size: 6.5pt;
+    color: #26382b;
+    line-height: 1.35;
+    border-top: 0.5px solid #26382b;
+    padding-top: 4px;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="title">FIELD BEARING CONVERSIONS</div>
+
+  <!-- Bearing Conversion Badges -->
+  <div class="rule-add">
+    MAP ➔ COMPASS (G ➔ M): ADD [% format_number(abs(coalesce(to_real(attribute(@atlas_feature, 'DECLINATION')), to_real(attribute(@atlas_feature, 'DECL')), 8.5)), 1) %]° ([% format_number(round(abs(coalesce(to_real(attribute(@atlas_feature, 'DECLINATION')), to_real(attribute(@atlas_feature, 'DECL')), 8.5)) * 17.777778), 0) %] MILS)
+  </div>
+
+  <div class="rule-sub">
+    COMPASS ➔ MAP (M ➔ G): SUBTRACT [% format_number(abs(coalesce(to_real(attribute(@atlas_feature, 'DECLINATION')), to_real(attribute(@atlas_feature, 'DECL')), 8.5)), 1) %]° ([% format_number(round(abs(coalesce(to_real(attribute(@atlas_feature, 'DECLINATION')), to_real(attribute(@atlas_feature, 'DECL')), 8.5)) * 17.777778), 0) %] MILS)
+  </div>
+
+  <!-- Field Mnemonic Rule -->
+  <div class="mnemonic-box">
+    <b>MNEMONIC:</b> Grid to Mag ADD West &bull; Mag to Grid SUBTRACT West
+  </div>
+
+  <!-- Protractor Alignment Instructions (GTA 05-02-012) -->
+  <div class="tip-text">
+    <b>PROTRACTOR ALIGNMENT (GTA 05-02-012):</b> Align baseline W-to-E along a horizontal grid line (Easting). Always <b>READ RIGHT, THEN UP</b>.
+  </div>
+</div>
+
+</body>
+</html>

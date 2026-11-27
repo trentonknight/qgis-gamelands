@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: transparent;
+    color: #111111;
+    font-size: 8pt;
+    padding: 2px;
+  }
+  .card {
+    width: 100%;
+    border: 1.5px solid #26382b;
+    border-radius: 4px;
+    padding: 6px 8px;
+    background: rgba(255, 255, 255, 0.45);
+  }
+  .title {
+    font-weight: bold;
+    font-size: 8.5pt;
+    color: #1b4332;
+    border-bottom: 1px solid #26382b;
+    padding-bottom: 3px;
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    text-align: center;
+  }
+  .grid-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 7pt;
+    margin-bottom: 3px;
+    border-bottom: 1px dashed #8b9b8e;
+    padding-bottom: 2px;
+  }
+  .grid-row:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .lbl { font-weight: bold; color: #2d3a2e; }
+  .val { font-family: 'Courier New', monospace; font-weight: bold; color: #000000; }
+  .section-hdr {
+    font-size: 6.8pt;
+    font-weight: bold;
+    color: #1b4332;
+    text-transform: uppercase;
+    margin-top: 5px;
+    margin-bottom: 3px;
+    letter-spacing: 0.3px;
+  }
+  .note-box {
+    font-size: 6.5pt;
+    color: #26382b;
+    line-height: 1.35;
+    background: rgba(27, 67, 50, 0.08);
+    border-left: 2.5px solid #1b4332;
+    padding: 3px 5px;
+    margin-top: 5px;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="title">MGRS SPECS & PRECISION</div>
+
+  <!-- Grid Zone & Projection Details -->
+  <div class="grid-row">
+    <span class="lbl">Grid Zone:</span>
+    <span class="val">
+      [% coalesce(
+        attribute(@atlas_feature, 'GRID_ZONE'),
+        if(coalesce(x(centroid(transform(@atlas_geometry, @atlas_crs, 'EPSG:4326'))), -78) < -78, '17S', 
+        if(coalesce(x(centroid(transform(@atlas_geometry, @atlas_crs, 'EPSG:4326'))), -78) < -72, '18S', '19T'))
+      ) %]
+    </span>
+  </div>
+  <div class="grid-row">
+    <span class="lbl">100k Square:</span>
+    <span class="val">[% coalesce(attribute(@atlas_feature, 'MGRS_100K'), attribute(@atlas_feature, 'SQUARE_ID'), 'NE') %]</span>
+  </div>
+  <div class="grid-row"><span class="lbl">Grid Interval:</span><span class="val">1,000 m (1 km)</span></div>
+  <div class="grid-row">
+    <span class="lbl">Datum / Proj:</span>
+    <span class="val">
+      WGS 84 / UTM Zone [% to_string(floor((coalesce(x(centroid(transform(@atlas_geometry, @atlas_crs, 'EPSG:4326'))), -78) + 180) / 6) + 1) %]N
+    </span>
+  </div>
+  <div class="grid-row"><span class="lbl">Map Scale:</span><span class="val">1:[% format_number(coalesce(@map_scale, 24000), 0) %]</span></div>
+
+  <!-- Precision Reference -->
+  <div class="section-hdr">GRID PRECISION BREAKDOWN</div>
+  <div class="grid-row"><span class="lbl">4-Digit (22 11):</span><span class="val">1,000m Grid Box</span></div>
+  <div class="grid-row"><span class="lbl">6-Digit (224 118):</span><span class="val">100m Target Area</span></div>
+  <div class="grid-row"><span class="lbl">8-Digit (2245 1182):</span><span class="val">10m Exact Point</span></div>
+
+  <!-- Pace Count Reference -->
+  <div class="note-box">
+    <b>PACE COUNT:</b> ~65 double-steps = 100 meters (flat terrain baseline). Adjust +10% for dense brush or steep slopes.
+  </div>
+</div>
+
+</body>
+</html>
+
