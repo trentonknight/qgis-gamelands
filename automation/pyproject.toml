@@ -1,0 +1,15 @@
+[project]
+name = "gameland-grid-automation"
+version = "0.1.0"
+description = "Standalone MGRS grid and geomagnetic attribute generator for QGIS atlas mapbooks."
+requires-python = ">=3.10"
+dependencies = [
+    "geopandas>=0.14.0",
+    "shapely>=2.0.0",
+    "pyproj>=3.6.0",
+    "numpy>=1.24.0",
+    "mgrs>=1.4.5",
+]
+
+[tool.uv]
+package = false

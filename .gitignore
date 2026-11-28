@@ -1,0 +1,39 @@
+# ==============================================================================
+# QGIS Game Lands Mapbook Repository - .gitignore
+# ==============================================================================
+
+# --- Python & Environment (uv) ---
+.venv/
+env/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# --- macOS System Files ---
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# --- QGIS Lock & Backup Files ---
+*.qgs~
+*.qgz~
+*.qgs.lock
+*.qgz.lock
+*.log
+
+# --- Large Exported Mapbooks (PDFs) ---
+data/*.pdf
+*.pdf
+
+# --- Generated Vector GeoPackages (Can be rebuilt via step1_generate_grid.py) ---
+# Uncomment if you want to keep data/ clean of generated outputs:
+# data/*_mgrs_grid.gpkg
+
+# --- Temporary Scratch Files ---
+scratch/
+tmp/
+*.tmp
+
