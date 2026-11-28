@@ -14,25 +14,26 @@ import zipfile
 import tempfile
 import argparse
 from dataclasses import dataclass
+from typing import Optional
 
-import pandas as pd
 import geopandas as gpd
 import numpy as np
 from shapely.geometry import box
 import mgrs
+import pyogrio
 
 
 @dataclass
 class GridConfig:
     # Property & Project Metadata
-    gameland_name: str = "Shocco Creek"
+    gameland_name: str = ""
     state_agency: str = "NC Wildlife Resources Commission"
-    default_quad_name: str = "SHOCCO SPRINGS 7.5"
+    default_quad_name: str = "USGS 7.5' QUADRANGLE"
     
     # Base Directories (Relative to `automation/` folder)
     project_root: str = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
     input_boundary_rel: str = "../data/GameLands.kmz"
-    output_gpkg_rel: str = "../data/shocco_creek_mgrs_grid.gpkg"
+    output_gpkg_rel: str = ""
     
     # Grid Parameters
     grid_size_m: float = 1000.0
@@ -44,68 +45,29 @@ class GridConfig:
     default_mag_dec: float = -7.9
 
     def resolve_path(self, path_str: str) -> str:
-        """Resolves relative paths against script location."""
+        """Resolves relative paths against execution dir or project root."""
         if os.path.isabs(path_str):
             return path_str
         base_dir = os.path.dirname(os.path.abspath(__file__))
-        return os.path.abspath(os.path.join(base_dir, path_str))
+        resolved = os.path.abspath(os.path.join(base_dir, path_str))
+        return resolved
 
 
-def read_kml_file(kml_path: str) -> gpd.GeoDataFrame:
-    """Safely reads all layers in a KML file using PyOGRIO or Fiona."""
-    gdfs = []
-
-    # Try PyOGRIO first - handles multi-layer KML properly
-    try:
-        import pyogrio
-        layers = pyogrio.list_layers(kml_path)
-        for l_info in layers:
-            # PyOGRIO returns numpy arrays, not tuples - access via l_info.item(0)
-            l_name = l_info.item(0)
-            try:
-                gdf = gpd.read_file(kml_path, layer=l_name, engine="pyogrio")
-                if not gdf.empty and len(gdf) > 0:
-                    gdfs.append(gdf)
-            except Exception:
-                pass
-        if gdfs:
-            crs_val = gdfs[0].crs
-            combined = pd.concat(gdfs, ignore_index=True)
-            return gpd.GeoDataFrame(combined, crs=crs_val)
-    except Exception:
-        pass
-
-    # Try Fiona second
-    try:
-        import fiona
-        fiona.drvsupport.supported_drivers['KML'] = 'rw'
-        fiona.drvsupport.supported_drivers['LIBKML'] = 'rw'
-        layers = fiona.listlayers(kml_path)
-        for l_name in layers:
-            try:
-                gdf = gpd.read_file(kml_path, layer=l_name, engine="fiona")
-                if not gdf.empty and len(gdf) > 0:
-                    gdfs.append(gdf)
-            except Exception:
-                pass
-        if gdfs:
-            crs_val = gdfs[0].crs
-            combined = pd.concat(gdfs, ignore_index=True)
-            return gpd.GeoDataFrame(combined, crs=crs_val)
-    except Exception:
-        pass
-
-    return gpd.read_file(kml_path)
-
-
-def load_spatial_boundary(file_path: str) -> gpd.GeoDataFrame:
-    """Loads vector boundary from GeoJSON, Shapefile, KML, or KMZ archives."""
+def load_spatial_boundary(file_path: str, property_name: Optional[str] = None) -> gpd.GeoDataFrame:
+    """Loads vector boundary safely across PyOGRIO and Fiona backends, searching layers if multi-layer."""
     if not os.path.exists(file_path):
         raise FileNotFoundError(f"Input file not found: {file_path}")
 
-    root, ext = os.path.splitext(file_path)
-    ext = ext.lower()
+    ext = os.path.splitext(file_path)[1].lower()
 
+    # Safely enable KML driver on fiona if fiona is installed
+    try:
+        import fiona
+        fiona.drvsupport.supported_drivers['KML'] = 'rw'
+    except Exception:
+        pass
+
+    target_file = file_path
     if ext == ".kmz":
         print(f"    - Extracting KMZ archive: {os.path.basename(file_path)}")
         temp_dir = tempfile.mkdtemp()
@@ -113,95 +75,77 @@ def load_spatial_boundary(file_path: str) -> gpd.GeoDataFrame:
             kmz.extractall(temp_dir)
         
         kml_file = None
-        for r_dir, _, files in os.walk(temp_dir):
+        for root, _, files in os.walk(temp_dir):
             for f in files:
                 if f.endswith(".kml"):
-                    kml_file = os.path.join(r_dir, f)
+                    kml_file = os.path.join(root, f)
                     break
         
         if not kml_file:
             raise ValueError(f"No valid KML file found inside KMZ: {file_path}")
-            
-        return read_kml_file(kml_file)
+        target_file = kml_file
 
-    elif ext == ".kml":
-        return read_kml_file(kml_file)
+    # Inspect layers using pyogrio if multi-layer
+    layers = []
+    try:
+        layers_info = pyogrio.list_layers(target_file)
+        layers = [l[0] for l in layers_info]
+    except Exception:
+        pass
 
-    else:
-        return gpd.read_file(file_path)
+    matched_layer = None
+    if layers and property_name:
+        for l in layers:
+            if property_name.lower() in l.lower():
+                matched_layer = l
+                break
 
+    if matched_layer:
+        print(f"    - Loaded specific layer for '{property_name}': '{matched_layer}'")
+        try:
+            return gpd.read_file(target_file, layer=matched_layer)
+        except Exception:
+            return gpd.read_file(target_file, layer=matched_layer, driver='KML')
 
-def extract_hab_from_description(desc: str, target_hab: str) -> bool:
-    """
-    Extract GML_HAB habitat code from an HTML description table.
-    The description contains an HTML table with rows like:
-        <tr><td>GML_HAB</td><td>HabitatCode</td></tr>
-    Returns True if any row contains the target habitat code.
-    """
-    if not desc:
-        return False
-    
-    # Look for GML_HAB = target_hab pattern in the table
-    # Pattern matches: <td>GML_HAB</td><td>TARGET_HAB</td>
-    import re
-    pattern = r'<td>GML_HAB</td>.*?<td>' + re.escape(target_hab) + r'</td>'
-    return bool(re.search(pattern, desc, re.DOTALL))
+    # Fallback to single layer / default read
+    try:
+        return gpd.read_file(target_file)
+    except Exception:
+        return gpd.read_file(target_file, driver='KML')
 
 
 def build_mgrs_grid(config: GridConfig):
+    if not config.gameland_name:
+        raise ValueError("Gameland property name (--name) is required.")
+    
+    # Derive output filename dynamically if not explicitly set
+    if not config.output_gpkg_rel:
+        clean_name = config.gameland_name.lower().replace(" ", "_").replace("(", "").replace(")", "").replace("-", "_")
+        config.output_gpkg_rel = f"../data/{clean_name}_mgrs_grid.gpkg"
+
     input_path = config.resolve_path(config.input_boundary_rel)
     output_path = config.resolve_path(config.output_gpkg_rel)
     
     print(f"[*] Step 1: Processing Grid for '{config.gameland_name}'")
-    print(f"    - Project Root:      {config.project_root}")
-    print(f"    - Input Boundary:    {input_path}")
-    print(f"    - Output GeoPackage: {output_path}")
+    print(f"    - Project Root:     {config.project_root}")
+    print(f"    - Input Boundary:   {input_path}")
+    print(f"    - Output GeoPackage:{output_path}")
     
-    # 1. Ingest Boundary
-    gdf_boundary = load_spatial_boundary(input_path)
+    # 1. Ingest Boundary and Auto-Detect local UTM CRS
+    gdf_boundary = load_spatial_boundary(input_path, config.gameland_name)
     
-    # Clean out empty, null, or invalid geometries immediately
-    gdf_boundary = gdf_boundary[gdf_boundary.geometry.notna() & ~gdf_boundary.geometry.is_empty].copy()
-    
-    if gdf_boundary.empty:
-        raise ValueError(f"No valid geometries found in boundary file: {input_path}")
-    
-    # Search for gameland name in the 'Name' column AND in the description table (GML_HAB)
-    if config.gameland_name:
-        matched_mask = pd.Series(False, index=gdf_boundary.index)
-        
-        # Match against Name column
-        if 'Name' in gdf_boundary.columns:
-            matched_mask |= gdf_boundary['Name'].astype(str).str.contains(config.gameland_name, case=False, na=False)
-        
-        # Also match against GML_HAB in description table
-        hab_matches = pd.Series(False, index=gdf_boundary.index)
-        for idx in gdf_boundary.index:
-            if not matched_mask[idx] and 'description' in gdf_boundary.columns:
-                desc = gdf_boundary.loc[idx, 'description']
-                if extract_hab_from_description(desc, config.gameland_name):
-                    hab_matches[idx] = True
-        matched_mask |= hab_matches
-        
-        matches = gdf_boundary[matched_mask]
+    # Filter by property name if layer contains multiple gamelands inside attributes
+    if "Name" in gdf_boundary.columns and config.gameland_name:
+        matches = gdf_boundary[gdf_boundary["Name"].str.contains(config.gameland_name, case=False, na=False)]
         if not matches.empty:
-            print(f"    - Filtered boundary features matching '{config.gameland_name}' ({len(matches)} polygon(s))")
+            print(f"    - Filtered attribute features matching '{config.gameland_name}' ({len(matches)} polygon(s))")
             gdf_boundary = matches
-        else:
-            print(f"    - Warning: No features matched '{config.gameland_name}' across attribute columns. Using full layer bounds.")
             
-    # Re-clean after filtering
-    gdf_boundary = gdf_boundary[gdf_boundary.geometry.notna() & ~gdf_boundary.geometry.is_empty].copy()
-    
-    if gdf_boundary.crs is None:
-        print("    - Warning: Boundary CRS missing. Assuming EPSG:4326 (WGS84)...")
-        gdf_boundary = gdf_boundary.set_crs("EPSG:4326")
-        
     target_crs = gdf_boundary.estimate_utm_crs()
     print(f"    - Reprojecting boundary to local UTM ({target_crs.name})...")
     boundary_utm = gdf_boundary.to_crs(target_crs)
     
-    # Compute bbox and buffer
+    # 2. Compute Snapped Bounding Box with Buffer
     minx, miny, maxx, maxy = boundary_utm.total_bounds
     sz = config.grid_size_m
     buf = config.buffer_m
@@ -219,7 +163,7 @@ def build_mgrs_grid(config: GridConfig):
     grid_gdf = gpd.GeoDataFrame({"geometry": cells}, crs=target_crs)
     
     # 4. Spatial Clip to Buffered Boundary
-    buffered_geom = boundary_utm.union_all().buffer(buf)
+    buffered_geom = boundary_utm.unary_union.buffer(buf)
     clipped_grid = grid_gdf[grid_gdf.intersects(buffered_geom)].copy().reset_index(drop=True)
     print(f"    - Generated {len(clipped_grid)} tiles (1,000m x 1,000m)")
     
@@ -233,6 +177,7 @@ def build_mgrs_grid(config: GridConfig):
         centroid = row.geometry.centroid
         lon, lat = centroid.x, centroid.y
         
+        # MGRS GZD & 100k Square Parsing
         try:
             code = m_engine.toMGRS(lat, lon)
             gzd = code[:3]
@@ -240,10 +185,12 @@ def build_mgrs_grid(config: GridConfig):
         except Exception:
             gzd, sq = config.default_grid_zone, config.default_100k_square
             
+        # Grid Convergence calculation
         utm_zone = int((lon + 180) / 6) + 1
         cm_lon = (utm_zone * 6) - 183
         conv = (lon - cm_lon) * math.sin(math.radians(lat))
         
+        # Net G-M Angle & MILS
         mag_dec = config.default_mag_dec
         gm_angle = abs(mag_dec) - conv
         gm_mil = round(gm_angle * 17.7778)
@@ -255,6 +202,7 @@ def build_mgrs_grid(config: GridConfig):
         gm_angles.append(round(gm_angle, 1))
         gm_mils.append(gm_mil)
         
+    # Assign attributes used by HTML layout expressions
     clipped_grid["GRID_ZONE"] = gzds
     clipped_grid["MGRS_100K"] = hundred_ks
     clipped_grid["MAG_DEC"] = mag_decs
@@ -268,21 +216,24 @@ def build_mgrs_grid(config: GridConfig):
     # 6. Save GeoPackage Layer
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     clipped_grid.to_file(output_path, driver="GPKG", layer="mgrs_sector_grid")
-    print(f"[✓] Step 1 Complete! Saved GeoPackage layer to: {output_path}")
+    print(f"[✓] Step 1 Complete! Saved GeoPackage layer to:\n    {output_path}\n")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Step 1 MGRS Grid Generator for QGIS Atlas")
     parser.add_argument("--boundary", help="Path to boundary file (GeoJSON, Shapefile, KMZ)")
-    parser.add_argument("--name", help="Gameland property name (e.g. 'Shocco Creek')")
+    parser.add_argument("--name", required=True, help="Gameland property name (e.g. 'Uwharrie National Forest' or 'Jordan')")
     parser.add_argument("--agency", help="Managing agency name")
-    parser.add_argument("--output", help="Output GeoPackage path")
+    parser.add_argument("--quad", help="USGS Quadrangle or Map Series Title (default: 'USGS 7.5\' QUADRANGLE')")
+    parser.add_argument("--output", help="Output GeoPackage path (defaults to '../data/<name>_mgrs_grid.gpkg')")
     args = parser.parse_args()
     
     cfg = GridConfig()
     if args.boundary: cfg.input_boundary_rel = args.boundary
     if args.name: cfg.gameland_name = args.name
     if args.agency: cfg.state_agency = args.agency
+    if args.quad: cfg.default_quad_name = args.quad
     if args.output: cfg.output_gpkg_rel = args.output
     
     build_mgrs_grid(cfg)
+
