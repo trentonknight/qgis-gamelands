@@ -15,8 +15,7 @@
     width: 100%;
     border: 1.5px solid #26382b;
     border-radius: 4px;
-    padding: 6px;
-    text-align: center;
+    padding: 6px 8px;
     background: rgba(255, 255, 255, 0.45);
   }
   .title {
@@ -25,84 +24,240 @@
     color: #1b4332;
     border-bottom: 1px solid #26382b;
     padding-bottom: 3px;
-    margin-bottom: 4px;
+    margin-bottom: 6px;
     letter-spacing: 0.5px;
     text-transform: uppercase;
+    text-align: center;
+  }
+  .grid-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 7pt;
+    margin-bottom: 3px;
+    border-bottom: 1px dashed #8b9b8e;
+    padding-bottom: 2px;
+  }
+  .grid-row:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .lbl { font-weight: bold; color: #2d3a2e; }
+  .val { font-family: 'Courier New', monospace; font-weight: bold; color: #000000; }
+  .section-hdr {
+    font-size: 6.8pt;
+    font-weight: bold;
+    color: #1b4332;
+    text-transform: uppercase;
+    margin-top: 5px;
+    margin-bottom: 3px;
+    letter-spacing: 0.3px;
   }
   .svg-container {
     width: 100%;
-    margin: 2px 0;
+    margin: 6px 0;
+    text-align: center;
   }
   svg {
     width: 100%;
-    height: auto;
+    max-height: 110px;
     display: block;
+    margin: 0 auto;
   }
-  .rule-text {
-    font-size: 7.5pt;
-    text-align: left;
-    margin-top: 4px;
-    padding-left: 2px;
+  .note-box {
+    font-size: 6.5pt;
+    color: #26382b;
     line-height: 1.35;
-    font-weight: bold;
-    color: #111111;
+    background: rgba(27, 67, 50, 0.08);
+    border-left: 2.5px solid #1b4332;
+    padding: 3px 5px;
+    margin-top: 5px;
   }
-  .rule-add { color: #166534; }
-  .rule-sub { color: #991b1b; }
-  .footer-text {
-    font-size: 6.8pt;
-    color: #2d3a2e;
-    margin-top: 4px;
-    border-top: 0.5px solid #26382b;
-    padding-top: 3px;
+  .note-box b {
+    color: #1b4332;
   }
 </style>
 </head>
 <body>
 
 <div class="card">
-  <div class="title">DECLINATION DIAGRAM</div>
+  <div class="title">MAGNETIC DECLINATION & CONVERGENCE</div>
 
-  <!-- 3-Arm Vector Declination SVG -->
+  <!-- Key Angles Data Table -->
+  <div class="grid-row">
+    <span class="lbl">Magnetic Dec (MN):</span>
+    <span class="val">[% format_number(abs(coalesce(attribute(@atlas_feature, 'MAG_DEC'), -7.9)), 1) %]° W</span>
+  </div>
+  <div class="grid-row">
+    <span class="lbl">Grid Convergence (GN):</span>
+    <span class="val">[% format_number(abs(coalesce(attribute(@atlas_feature, 'CONVERGENCE'), -1.8)), 1) %]° W</span>
+  </div>
+  <div class="grid-row">
+    <span class="lbl">G-M Angle (Net Shift):</span>
+    <span class="val">[% format_number(coalesce(attribute(@atlas_feature, 'GM_ANGLE'), 6.1), 1) %]° W</span>
+  </div>
+  <div class="grid-row">
+    <span class="lbl">Military MILS:</span>
+    <span class="val">[% coalesce(attribute(@atlas_feature, 'GM_MILS'), 108) %] MILS</span>
+  </div>
+
+  <!-- Vector Diagram -->
   <div class="svg-container">
-    <svg viewBox="0 0 190 105">
-      <!-- Base Pivot Line -->
-      <line x1="20" y1="95" x2="170" y2="95" stroke="#26382b" stroke-width="1.2"/>
-      <circle cx="95" cy="95" r="2.5" fill="#1b4332"/>
-      
-      <!-- True North Line & Star -->
-      <text x="95" y="11" font-family="Arial, sans-serif" font-weight="bold" font-size="10" fill="#111111" text-anchor="middle">TN</text>
-      <path d="M 95 14 L 97 19 L 101 19 L 98 22 L 99 26 L 95 24 L 91 26 L 92 22 L 89 19 L 93 19 Z" fill="#111111"/>
-      <line x1="95" y1="26" x2="95" y2="95" stroke="#111111" stroke-width="1.8"/>
+    <svg viewBox="0 0 220 115" preserveAspectRatio="xMidYMid meet">
+      <!-- 1. True North (TN) Line & Star -->
+      <line x1="110" y1="26" x2="110" y2="108" stroke="#111111" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M 110 11 L 111.8 16.5 L 117.6 16.5 L 112.9 19.9 L 114.7 25.4 L 110 22 L 105.3 25.4 L 107.1 19.9 L 102.4 16.5 L 108.2 16.5 Z" fill="#1b4332"/>
+      <text x="110" y="8" font-family="Arial, sans-serif" font-weight="bold" font-size="9" fill="#1b4332" text-anchor="middle">TN</text>
 
-      <!-- Grid North Line -->
-      <text x="145" y="20" font-family="Arial, sans-serif" font-weight="bold" font-size="10" fill="#1b4332" text-anchor="middle">GN</text>
-      <line x1="145" y1="26" x2="145" y2="95" stroke="#1b4332" stroke-width="1.8"/>
+      <!-- 2. Magnetic North (MN) Line & Arrow -->
+      <line x1="110" y1="108" x2="48" y2="28" stroke="#b91c1c" stroke-width="1.8" stroke-linecap="round"/>
+      <polygon points="48,28 41,39 54,35" fill="#b91c1c"/>
+      <text x="38" y="20" font-family="Arial, sans-serif" font-weight="bold" font-size="9" fill="#b91c1c" text-anchor="middle">MN</text>
 
-      <!-- Magnetic North Line & Arrowhead (Tilted 8.5° West) -->
-      <text x="45" y="20" font-family="Arial, sans-serif" font-weight="bold" font-size="10" fill="#991b1b" text-anchor="middle">MN</text>
-      <line x1="95" y1="95" x2="52" y2="26" stroke="#991b1b" stroke-width="2"/>
-      <polygon points="52,26 44,38 56,34" fill="#991b1b"/>
+      <!-- 3. Grid North (GN) Line -->
+      <line x1="110" y1="108" x2="172" y2="28" stroke="#15803d" stroke-width="1.8" stroke-linecap="round"/>
+      <text x="182" y="20" font-family="Arial, sans-serif" font-weight="bold" font-size="9" fill="#15803d" text-anchor="middle">GN</text>
 
-      <!-- Angle Arc -->
-      <path d="M 70 60 A 42 42 0 0 1 95 58" fill="none" stroke="#991b1b" stroke-width="1.5" stroke-dasharray="2,1"/>
-
-      <!-- Declination Angle & Mil Labels (Placed Left Clear of Arrow) -->
-      <text x="36" y="52" font-family="Arial, sans-serif" font-weight="bold" font-size="8.5" fill="#991b1b" text-anchor="end">8.5° WEST</text>
-      <text x="36" y="62" font-family="Arial, sans-serif" font-weight="bold" font-size="7" fill="#7f1d1d" text-anchor="end">(151 MILS)</text>
+      <!-- 4. G-M Dashed Arc -->
+      <path d="M 68 56 A 65 65 0 0 1 152 56" fill="none" stroke="#1b4332" stroke-width="1.2" stroke-dasharray="3,2"/>
     </svg>
   </div>
 
-  <!-- Field Bearing Rules -->
-  <div class="rule-text">
-    &bull; Map &rarr; Compass: <span class="rule-add">ADD 8.5° (151 MILS)</span><br>
-    &bull; Compass &rarr; Map: <span class="rule-sub">SUBTRACT 8.5° (151 MILS)</span>
-  </div>
-
-  <div class="footer-text">
-    <b>Datum:</b> WGS 84 / UTM 17N &nbsp;|&nbsp; <b>Grid:</b> 1,000m MGRS
+  <!-- Compass Rules Box -->
+  <div class="note-box">
+    <b>COMPASS CONVERSION RULES:</b><br>
+    &bull; MAP &rarr; COMPASS: <b>ADD [% round(coalesce(attribute(@atlas_feature, 'GM_ANGLE'), 6.1)) %]°</b><br>
+    &bull; COMPASS &rarr; MAP: <b>SUBTRACT [% round(coalesce(attribute(@atlas_feature, 'GM_ANGLE'), 6.1)) %]°</b>
   </div>
 </div>
 
 </body>
 </html>
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: transparent;
+    color: #111111;
+    font-size: 8pt;
+    padding: 2px;
+  }
+  .card {
+    width: 100%;
+    border: 1.5px solid #26382b;
+    border-radius: 4px;
+    padding: 6px 8px;
+    background: rgba(255, 255, 255, 0.45);
+  }
+  .title {
+    font-weight: bold;
+    font-size: 8.5pt;
+    color: #1b4332;
+    border-bottom: 1px solid #26382b;
+    padding-bottom: 3px;
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    text-align: center;
+  }
+  .grid-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 7pt;
+    margin-bottom: 3px;
+    border-bottom: 1px dashed #8b9b8e;
+    padding-bottom: 2px;
+  }
+  .grid-row:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .lbl { font-weight: bold; color: #2d3a2e; }
+  .val { font-family: 'Courier New', monospace; font-weight: bold; color: #000000; }
+  .section-hdr {
+    font-size: 6.8pt;
+    font-weight: bold;
+    color: #1b4332;
+    text-transform: uppercase;
+    margin-top: 5px;
+    margin-bottom: 3px;
+    letter-spacing: 0.3px;
+  }
+  .svg-container {
+    width: 100%;
+    margin: 6px 0;
+    text-align: center;
+  }
+  svg {
+    width: 100%;
+    max-height: 110px;
+    display: block;
+    margin: 0 auto;
+  }
+  .note-box {
+    font-size: 6.5pt;
+    color: #26382b;
+    line-height: 1.35;
+    background: rgba(27, 67, 50, 0.08);
+    border-left: 2.5px solid #1b4332;
+    padding: 3px 5px;
+    margin-top: 5px;
+  }
+  .note-box b {
+    color: #1b4332;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="title">MAGNETIC DECLINATION & CONVERGENCE</div>
+
+  <!-- Key Angles Data Table -->
+  <div class="grid-row">
+    <span class="lbl">Magnetic Dec (MN):</span>
+    <span class="val">[% format_number(abs(coalesce(attribute(@atlas_feature, 'MAG_DEC'), -7.9)), 1) %]° W</span>
+  </div>
+  <div class="grid-row">
+    <span class="lbl">Grid Convergence (GN):</span>
+    <span class="val">[% format_number(abs(coalesce(attribute(@atlas_feature, 'CONVERGENCE'), -1.8)), 1) %]° W</span>
+  </div>
+  <div class="grid-row">
+    <span class="lbl">G-M Angle (Net Shift):</span>
+    <span class="val">[% format_number(coalesce(attribute(@atlas_feature, 'GM_ANGLE'), 6.1), 1) %]° W</span>
+  </div>
+  <div class="grid-row">
+    <span class="lbl">Military MILS:</span>
+    <span class="val">[% coalesce(attribute(@atlas_feature, 'GM_MILS'), 108) %] MILS</span>
+  </div>
+
+  <!-- Vector Diagram -->
+  <div class="svg-container">
+    <svg viewBox="0 0 220 115" preserveAspectRatio="xMidYMid meet">
+      <!-- 1. True North (TN) Line & Star -->
+      <line x1="110" y1="26" x2="110" y2="108" stroke="#111111" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M 110 11 L 111.8 16.5 L 117.6 16.5 L 112.9 19.9 L 114.7 25.4 L 110 22 L 105.3 25.4 L 107.1 19.9 L 102.4 16.5 L 108.2 16.5 Z" fill="#1b4332"/>
+      <text x="110" y="8" font-family="Arial, sans-serif" font-weight="bold" font-size="9" fill="#1b4332" text-anchor="middle">TN</text>
+
+      <!-- 2. Magnetic North (MN) Line & Arrow -->
+      <line x1="110" y1="108" x2="48" y2="28" stroke="#b91c1c" stroke-width="1.8" stroke-linecap="round"/>
+      <polygon points="48,28 41,39 54,35" fill="#b91c1c"/>
+      <text x="38" y="20" font-family="Arial, sans-serif" font-weight="bold" font-size="9" fill="#b91c1c" text-anchor="middle">MN</text>
+
+      <!-- 3. Grid North (GN) Line -->
+      <line x1="110" y1="108" x2="172" y2="28" stroke="#15803d" stroke-width="1.8" stroke-linecap="round"/>
+      <text x="182" y="20" font-family="Arial, sans-serif" font-weight="bold" font-size="9" fill="#15803d" text-anchor="middle">GN</text>
+
+      <!-- 4. G-M Dashed Arc -->
+      <path d="M 68 56 A 65 65 0 0 1 152 56" fill="none" stroke="#1b4332" stroke-width="1.2" stroke-dasharray="3,2"/>
+    </svg>
+  </div>
+
+  <!-- Compass Rules Box -->
+  <div class="note-box">
+    <b>COMPASS CONVERSION RULES:</b><br>
+    &bull; MAP &rarr; COMPASS: <b>ADD [% round(coalesce(attribute(@atlas_feature, 'GM_ANGLE'), 6.1)) %]°</b><br>
+    &bull; COMPASS &rarr; MAP: <b>SUBTRACT [% round(coalesce(attribute(@atlas_feature, 'GM_ANGLE'), 6.1)) %]°</b>
+  </div>
+</div>
+
+</body>
+</html>
+
